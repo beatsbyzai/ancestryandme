@@ -47,8 +47,8 @@ const $mobileIntroBtn = $('.open-intro');
  
 const $logo = $('#logo');
 const $logoImg = $('#logo-img');
-const logoHome = 'ancestryandme/logo-red.png';
-const logoNav = 'ancestryandme/logo-pink.png';
+const logoHome = '/ancestryandme/logo-red.png';
+const logoNav = '/ancestryandme/logo-pink.png';
 
 
 const $subLogo = $('#sub-logo');
