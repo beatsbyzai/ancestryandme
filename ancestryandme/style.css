@@ -228,10 +228,10 @@ width: 50%;
 
 @keyframes bounce {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(-5px);
   }
   50% {
-    transform: translateY(8px);
+    transform: translateY(5px);
   }
 }
 
