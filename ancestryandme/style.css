@@ -23,6 +23,45 @@ html, body {
 .introduction p.small.cite {word-break: break-all !important;}
 
 
+#navigator-footer {
+  position: sticky;
+  bottom: -2vw;  
+  background: linear-gradient(to top,  rgb(230, 34, 32, 1), rgb(230, 34, 32, 1), rgb(230, 34, 32, 1), rgb(230, 34, 32, 0));
+  padding: 4vw 0 2vw 0;
+  /* text-align: center; */
+  z-index: 1000;
+}
+
+#navigator-footer a {
+  /* color: white;
+  font-weight: bold;
+  text-decoration: none;
+  font-size: 16px; */
+}
+
+#navigator-footer h5 a { 
+   -webkit-text-stroke-color:#f1c1c5 !important;  
+   -webkit-text-stroke-width: 1.5px !important;
+
+}
+
+#navigator-footer h5 a:hover { 
+   -webkit-text-stroke-color:#f1c1c5 !important; 
+   -webkit-text-stroke-width: 0px !important;
+   color:#f1c1c5 !important;   
+
+}
+
+#navigator-footer h5 {
+
+    margin-block-end: 0vw;
+    margin-block-start: 0px;
+}
+ 
+
+ 
+
+
 
   .print-top {
     opacity: 0;
@@ -50,6 +89,12 @@ html, body {
   z-index: 0; 
   overflow: hidden;
   /* mix-blend-mode: multiply; */
+}
+
+  .blob-container.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 
@@ -178,6 +223,9 @@ html, body {
   pointer-events: none;
 }
 
+
+
+
 #sub-logo {
   position: fixed;
   bottom: 3vw;
@@ -234,6 +282,10 @@ width: 50%;
     transform: translateY(5px);
   }
 }
+
+
+ 
+
 
 
 
@@ -758,6 +810,7 @@ margin-block-start: 1vw;  */
   -webkit-text-stroke-color: #e62220; /* Sets the stroke color */
   color: transparent;
 }
+ 
 
 h5 a {
     text-decoration: none; 
@@ -1204,6 +1257,12 @@ sup {
 @media (max-width: 768px) {
 
 
+#navigator-footer {
+  display: none;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
 
 #sub-logo { 
   display: flex;
@@ -1277,9 +1336,10 @@ width: 50%;
 }
 
 #sublogo-img {
+  width: auto; 
+  height: auto;
   max-width: calc((100vw - 18vh - 8px - 6vh) * 1.18);
-  max-height: calc((5.5vh - 4px) * 1.18 );
-  width: auto;
+  max-height: calc((5.5vh - 4px) * 1.18 ); 
 }
 
 /* #logo.small-logo img {
@@ -1558,6 +1618,21 @@ p.small {
 
 
 @media print {
+
+  .left-indicator {
+  width: 2.5vw;
+  height: 2.5vw;
+  border-radius: .5vw; 
+}
+
+
+#sublogo-img {
+  /* width: auto; 
+  height: auto;
+  max-width: calc((100vw - 18vh - 8px - 6vh) * 1.18); */
+  max-height: none !important; 
+}
+
   /* Hide everything that's not .page */
   body * {
     visibility: hidden;
