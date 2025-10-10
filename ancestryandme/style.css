@@ -1277,7 +1277,7 @@ width: 50%;
 }
 
 #sublogo-img {
-  max-width: calc((100vw - 18vh - 8px) * 1.18);
+  max-width: calc((100vw - 18vh - 8px - 6vh) * 1.18);
   max-height: calc((5.5vh - 4px) * 1.18 );
   width: auto;
 }
