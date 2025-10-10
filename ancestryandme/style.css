@@ -1191,10 +1191,10 @@ sup {
 }
 
 .open-intro {
-  background-image: url('ancestryandme/info.png') !important;
+  background-image: url('/ancestryandme/info.png') !important;
 }
 .open-navigator {
-  background-image: url('ancestryandme/more.png') !important;
+  background-image: url('/ancestryandme/more.png') !important;
 }
 
 .mobile-btn.open {
@@ -1202,7 +1202,7 @@ sup {
   color: transparent !important;
      -webkit-text-stroke-width: 0px; 
      
-  background-image: url('ancestryandme/close.png') !important;
+  background-image: url('/ancestryandme/close.png') !important;
 }
 
 
@@ -1789,14 +1789,14 @@ h5 a {
 
   /* Default state: intro is closed */
   .intro-toggle-btn.intro-closed {
-    background-image: url('ancestryandme/info.png');
+    background-image: url('/ancestryandme/info.png');
   background-color: #f1c1c5;
     border: 2px solid #e62220;
   }
 
   /* Toggled state: intro is open */
   .intro-toggle-btn.intro-open {
-    background-image: url('ancestryandme/close.png');
+    background-image: url('/ancestryandme/close.png');
   background-color: #e62220;
     border: 2px solid #e62220;
   }
