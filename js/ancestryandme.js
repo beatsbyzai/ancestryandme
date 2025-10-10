@@ -47,14 +47,21 @@ const $mobileIntroBtn = $('.open-intro');
  
 const $logo = $('#logo');
 const $logoImg = $('#logo-img');
-const logoHome = '/ancestryandme/logo-red.png';
-const logoNav = '/ancestryandme/logo-pink.png';
+const logoHome = 'ancestryandme/logo-red.png';
+const logoNav = 'ancestryandme/logo-pink.png';
 
 
 const $subLogo = $('#sub-logo');
 
+const $blobContainer = $('.blob-container');
+
 
 const $introToggleBtn = $('#desktop-intro-toggle'); 
+
+ const scrollY = window.scrollY || window.pageYOffset;
+    // const viewportHeight = window.innerHeight;
+
+
  
 
  document.querySelectorAll('.floating-char').forEach(char => {
@@ -164,8 +171,11 @@ function checkSubLogoVisibility() {
 
   if (scrollTop > homeHeight - 100) {
     $subLogo.addClass('hide');
+    
+ 
+
   } else {
-    $subLogo.removeClass('hide');
+    $subLogo.removeClass('hide'); 
   }
 }
 
@@ -188,12 +198,26 @@ function updateLogo() {
 
   // Shrink main logo + hide sub-logo by toggling class on <body>
 
+  if ($navigator.hasClass('visible')) {
+
+   $blobContainer.addClass('hide');
+    
+
+  } else {
+    $blobContainer.removeClass('hide');
+     
+  }
+
+
   if (window.innerWidth > 768) {
 
   $body.toggleClass('navigator-open', isNavigatorOpen);
 
 
   if ($navigator.hasClass('visible')) {
+    $subLogo.addClass('hide');
+
+
     $navigator.on('scroll.logoHide', () => {
       const scrollTop = $navigator.scrollTop();
       if (scrollTop > 10) {
@@ -205,6 +229,8 @@ function updateLogo() {
   } else {
     $navigator.off('scroll.logoHide');
     $logo.removeClass('hide');
+
+    $subLogo.removeClass('hide');
   }
 
 
@@ -501,6 +527,11 @@ allFilterTriggeredFromHeader = true; // <-- set flag
     updateLogo();
   });
 
+ 
+
+  
+
+
 
   // Combined observer for #home section
 if ($homeSection.length && window.innerWidth > 768)  {
@@ -681,6 +712,8 @@ $goHome.on('click', function (e) {
 
     $introToggleBtn.addClass('intro-open').removeClass('intro-closed');
 
+ 
+
 
   $introContent.fadeIn();
   $fullContent.hide();
@@ -817,11 +850,11 @@ function togglePanel($button, $panel, buttonType) {
 $mobileNavigatorBtn.on('click', function () {
   togglePanel($mobileNavigatorBtn, $navigator, 'navigator');
 
-  if ($subLogo.hasClass("hide")) { 
-  } else { 
-    $subLogo.toggleClass('hide');
-  }
-
+  // if ($subLogo.hasClass("hide")) { 
+  // } else { 
+  //   $subLogo.toggleClass('hide');
+  // }
+$subLogo.addClass('hide');
 
    
   
@@ -830,12 +863,31 @@ $mobileNavigatorBtn.on('click', function () {
 $mobileIntroBtn.on('click', function () {
   togglePanel($mobileIntroBtn, $intro, 'intro');
   
-  if ($subLogo.hasClass("hide")) { 
-  } else { 
-    $subLogo.toggleClass('hide');
-  }
+  // if ($subLogo.hasClass("hide")) { 
+  // } else { 
+    $subLogo.addClass('hide');
+  // }
 
 });
+
+
+ 
+
+// if ($window.innerWidth < 768)  {
+
+
+//   window.addEventListener('scroll', function () { 
+//     if (window.scrollY > 10) {
+//       $subLogo.addClass('hide');
+//     } else {
+//       $subLogo.removeClass('hide');
+//     }
+//   });
+
+// }  
+
+
+
 
 
 
