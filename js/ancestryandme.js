@@ -62,7 +62,38 @@ const $introToggleBtn = $('#desktop-intro-toggle');
     // const viewportHeight = window.innerHeight;
 
 
- 
+function updateQuestionCount() {
+  const visibleQuestions = $('.question:visible').length;
+  $('#question-count').text(visibleQuestions);
+}
+
+function setupPrintLink() {
+  $('#print-link').on('click', function (e) {
+    e.preventDefault();
+    window.print();
+  });
+}
+
+// Run once
+updateQuestionCount();
+setupPrintLink();
+
+// Observe the container, not each individual .question
+const observerQ = new MutationObserver(updateQuestionCount);
+const container = document.querySelector('.page-body'); // <-- Change this to your actual container
+
+if (container) {
+  observerQ.observe(container, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['style', 'class'],
+  });
+}
+
+
+
+
 
  document.querySelectorAll('.floating-char').forEach(char => {
     const container = document.querySelector('.blob-container');
