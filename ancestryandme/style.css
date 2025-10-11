@@ -1077,7 +1077,7 @@ padding-bottom: 4vw;
 }
  
 
-sup {
+.question sup {
     float: left;
     /* background-color: #fff; */
     width: 2vw;
@@ -1546,7 +1546,7 @@ width: 50%;
     width: calc(100% - 5vw)
   }
 
-  sup {
+  .question sup {
     width: 6vw;
 
     -webkit-text-stroke-width: 2px;
@@ -1679,7 +1679,7 @@ h3 {
 
 
 
-sup { 
+.question sup { 
     width: 5vw; 
   margin-right: 1vw;
 }
