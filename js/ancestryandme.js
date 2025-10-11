@@ -202,11 +202,21 @@ function checkSubLogoVisibility() {
 
   if (scrollTop > homeHeight - 100) {
     $subLogo.addClass('hide');
+    $blobContainer.addClass('hide');
+
+    
     
  
 
   } else {
     $subLogo.removeClass('hide'); 
+    // $blobContainer.removeClass('hide');
+
+   if ( window.innerWidth > 768) {
+    $blobContainer.removeClass('hide');
+  }
+
+
   }
 }
 
@@ -235,7 +245,7 @@ function updateLogo() {
     
 
   } else {
-    $blobContainer.removeClass('hide');
+    // $blobContainer.removeClass('hide');
      
   }
 
@@ -247,6 +257,7 @@ function updateLogo() {
 
   if ($navigator.hasClass('visible')) {
     $subLogo.addClass('hide');
+    $blobContainer.addClass('hide');
 
 
     $navigator.on('scroll.logoHide', () => {
@@ -262,6 +273,7 @@ function updateLogo() {
     $logo.removeClass('hide');
 
     $subLogo.removeClass('hide');
+    // $blobContainer.removeClass('hide');
   }
 
 
@@ -869,12 +881,16 @@ function togglePanel($button, $panel, buttonType) {
   $mobileIntroBtn.removeClass('open');
   $body.removeClass('no-scroll');
   $sectionBody.removeClass('blurred');
+  
+$blobContainer.addClass('hide');
 
   if (!isOpen) {
     $panel.addClass('visible');
     $button.addClass('open');
     $body.addClass('no-scroll');
     $sectionBody.addClass('blurred'); 
+
+$blobContainer.addClass('hide');
   }
 }
 
@@ -886,6 +902,8 @@ $mobileNavigatorBtn.on('click', function () {
   //   $subLogo.toggleClass('hide');
   // }
 $subLogo.addClass('hide');
+
+$blobContainer.addClass('hide');
 
    
   
