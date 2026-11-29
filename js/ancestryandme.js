@@ -1,5 +1,16 @@
  
 $(document).ready(function () {
+  // Run a function at most once per animation frame, however many scroll
+  // events fire in between (scroll handlers used to run on every event).
+  function oncePerFrame(fn) {
+    let queued = false;
+    return function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; fn(); });
+    };
+  }
+
 
   
   // === Cached DOM Elements ===
@@ -29,8 +40,9 @@ $(document).ready(function () {
   const $sectionLinks = $('.section-jump');
 
   let recentlyEnteredHome = false;
-  let suppressAllTagScroll = false;
-  let allFilterTriggeredFromHeader = false;
+  // After the header's home link resets the filters, briefly ignore the
+  // home-section observer (replaces two flags shared between handlers).
+  let suppressHomeIntroUntil = 0;
 
 
 
@@ -79,7 +91,17 @@ updateQuestionCount();
 setupPrintLink();
 
 // Observe the container, not each individual .question
-const observerQ = new MutationObserver(updateQuestionCount);
+// Recount only when a page or question is shown/hidden (filtering), once
+// per frame. It used to recount - and force a layout - on every class
+// change anywhere in the page, including the ones scrolling makes.
+let countQueued = false;
+const observerQ = new MutationObserver((mutations) => {
+  const relevant = mutations.some((m) => m.type === 'childList' ||
+    (m.target.classList && (m.target.classList.contains('page') || m.target.classList.contains('question'))));
+  if (!relevant || countQueued) return;
+  countQueued = true;
+  requestAnimationFrame(() => { countQueued = false; updateQuestionCount(); });
+});
 const container = document.querySelector('.page-body'); // <-- Change this to your actual container
 
 if (container) {
@@ -114,15 +136,44 @@ if (container) {
 
 
   
+// The blob shapes morph continuously. Pause them while the blob area is
+// hidden or off screen, and resume when it's visible again.
+const blobAnimations = [];
+let blobsVisible = true;
+function setBlobsVisible(visible) {
+  if (visible === blobsVisible) return;
+  blobsVisible = visible;
+  blobAnimations.forEach((a) => (visible ? a.resume() : a.pause()));
+}
+(function watchBlobs() {
+  const container = document.querySelector('.blob-container');
+  if (!container) return;
+  let onScreen = true;
+  const update = () => setBlobsVisible(onScreen && !document.hidden && !container.classList.contains('hide') && container.offsetParent !== null);
+  if (window.IntersectionObserver) {
+    new IntersectionObserver((entries) => { onScreen = entries[0].isIntersecting; update(); }).observe(container);
+  }
+  new MutationObserver(update).observe(container, { attributes: true, attributeFilter: ['class', 'style'] });
+  document.addEventListener('visibilitychange', update);
+})();
+
 function animateBlob(blobId, pathList) {
   const blob = document.querySelector(`#${blobId}`);
+  if (!blob) return;
   let i = 0;
+  let current = null;
+  let paused = false;
+  blobAnimations.push({
+    pause() { paused = true; if (current) current.pause(); },
+    resume() { paused = false; if (current) current.play(); },
+  });
   function next() {
-    anime({
+    current = anime({
       targets: blob,
       d: [{ value: pathList[i] }],
       duration: 4000,
       easing: 'easeInOutSine',
+      autoplay: !paused && blobsVisible,
       complete: next
     });
     i = (i + 1) % pathList.length;
@@ -220,8 +271,8 @@ function checkSubLogoVisibility() {
   }
 }
 
-// Run on scroll and page load
-$(window).on('scroll', checkSubLogoVisibility);
+// Run on scroll (once per frame) and page load
+$(window).on('scroll', oncePerFrame(checkSubLogoVisibility));
 checkSubLogoVisibility();
 
 
@@ -260,7 +311,7 @@ function updateLogo() {
     
 
 
-    $navigator.on('scroll.logoHide', () => {
+    $navigator.off('scroll.logoHide').on('scroll.logoHide', () => {
       const scrollTop = $navigator.scrollTop();
       if (scrollTop > 10) {
         $logo.addClass('hide');
@@ -324,148 +375,147 @@ updateLogo();
 
   // ========== Topic Filter Logic ==========
 
+  // Each filter tag names its topic in data-topic (e.g. data-topic="Labor"),
+  // matching the Theme class on the question pages. The first word of the
+  // label is only a fallback, so renaming a label can't break a filter.
   function getTopicKey(text) {
     return text.trim().split(' ')[0];
   }
+  function tagTopic(tag) {
+    return tag.getAttribute('data-topic') || getTopicKey($(tag).text());
+  }
+  // The topic of a page: the filter topic its classes include, if any.
+  const allTopics = $filterTags.map(function () { return tagTopic(this); }).get().filter((t) => t !== 'All');
+  function pageTopic(page) {
+    return page ? allTopics.find((t) => page.classList.contains(t)) || null : null;
+  }
+
+  let activeTopic = 'All';
+
+  // Nav number elements by question number.
+  const navNumberById = {};
+  $navNumbers.each(function () { navNumberById[$(this).text().trim()] = this; });
+  let activeNavNumber = null;
 
   function updateNavNumberStates(currentId) {
-    $navNumbers.removeClass('active');
-    $navNumbers.each(function () {
-      if ($(this).text().trim() === currentId) {
-        $(this).addClass('active');
-      }
-    });
+    const el = navNumberById[currentId] || null;
+    if (el === activeNavNumber) return;
+    if (activeNavNumber) activeNavNumber.classList.remove('active');
+    if (el) el.classList.add('active');
+    activeNavNumber = el;
   }
 
   function updateTopicFilteredClass(currentId) {
-    $filterTags.removeClass('filtered');
-
-    const $currentPage = $('#' + currentId);
-    if ($currentPage.length) {
-      const pageClasses = $currentPage.attr('class').split(' ');
-      const topicClass = pageClasses.find(cls => cls !== 'page');
-
-      if (topicClass) {
-        $filterTags.each(function () {
-          const tagKey = getTopicKey($(this).text());
-          if (tagKey === topicClass) {
-            $(this).addClass('filtered');
-          }
-        });
-      }
-    }
+    const topic = pageTopic(document.getElementById(currentId));
+    $filterTags.each(function () {
+      this.classList.toggle('filtered', topic !== null && tagTopic(this) === topic);
+    });
   }
 
+  // Animated scroll that replaces (not queues behind) any running one. It
+  // stops as soon as the visitor touches, swipes or scrolls (see below).
+  function scrollToElement($el, duration, done) {
+    if (!$el || !$el.length) return;
+    $('html, body').stop(true).animate({ scrollTop: $el.offset().top }, duration, done);
+  }
+
+  // Shows only the pages of one topic ('All' shows everything). Home and
+  // the breaths section are hidden while a topic is selected, on purpose.
+  function applyFilter(topic, opts) {
+    const scroll = !opts || opts.scroll !== false;
+    activeTopic = topic;
+    $filterTags.each(function () {
+      const on = tagTopic(this) === topic;
+      $(this).toggleClass('active', on).toggleClass('inactive', !on).removeClass('filtered')
+        .attr('aria-pressed', on ? 'true' : 'false');
+    });
+    lastActiveId = null;
+
+    if (topic === 'All') {
+      $questions.show();
+      $navNumbers.removeClass('filtered unfiltered');
+      invalidatePagePositions();
+      updateQuestionCount();
+      if (scroll) scrollToElement($breathsSection, 400);
+      return;
+    }
+
+    $questions.hide();
+    const $matchingPages = $questions.filter(function () {
+      return this.classList.contains(topic);
+    }).show();
+    const matchingIds = new Set($matchingPages.map(function () { return this.id; }).get());
+    $navNumbers.each(function () {
+      const on = matchingIds.has($(this).text().trim());
+      $(this).toggleClass('filtered', on).toggleClass('unfiltered', !on);
+    });
+    invalidatePagePositions();
+    updateQuestionCount();
+    if (scroll) scrollToElement($matchingPages.first(), 400, updateActiveOnScroll);
+  }
+
+  // Positions of the visible pages, measured once and reused until the
+  // layout changes (resize, filtering, images loading...). Measuring every
+  // page on every scroll event forced dozens of layouts per event.
+  let pagePositions = null;
+  function invalidatePagePositions() { pagePositions = null; }
+  function getPagePositions() {
+    if (!pagePositions) {
+      pagePositions = $('.page:visible').map(function () {
+        return { id: $(this).attr('id'), top: $(this).offset().top };
+      }).get();
+    }
+    return pagePositions;
+  }
+  $window.on('resize load', invalidatePagePositions);
+  if (window.ResizeObserver && $pageBody[0]) {
+    new ResizeObserver(invalidatePagePositions).observe($pageBody[0]);
+  }
+
+  let lastActiveId = null;
   function updateActiveOnScroll() {
     let currentId = null;
     const scrollTop = $window.scrollTop();
     const windowHeight = $window.height();
 
-    $('.page:visible').each(function () {
-      const offsetTop = $(this).offset().top;
-      if (scrollTop >= offsetTop - windowHeight / 2) {
-        currentId = $(this).attr('id');
+    getPagePositions().forEach(function (page) {
+      if (scrollTop >= page.top - windowHeight / 2) {
+        currentId = page.id;
       }
     });
 
-    if (currentId) {
+    if (currentId && currentId !== lastActiveId) {
+      lastActiveId = currentId;
       updateNavNumberStates(currentId);
-
-      const $activeFilter = $filterTags.filter('.active');
-      const isAll = getTopicKey($activeFilter.text()) === 'All';
-
-      if (isAll) {
+      if (activeTopic === 'All') {
         updateTopicFilteredClass(currentId);
       }
     }
   }
 
-  $window.on('scroll', updateActiveOnScroll);
+  $window.on('scroll', oncePerFrame(updateActiveOnScroll));
 
-  // Click to jump to question number
-  $navNumbers.on('click', function (e) {
+  // Click to jump to question number. Bound on the number's link so it
+  // also works from the keyboard (Enter on the focused link).
+  $navNumbers.closest('a').on('click', function (e) {
     e.preventDefault();
-    const targetId = $(this).text().trim();
+    const targetId = $(this).find('.number').text().trim();
     const $target = $('#' + targetId);
+    if (!$target.length) return;
 
-    const $activeFilter = $filterTags.filter('.active');
-    const activeTopicKey = getTopicKey($activeFilter.text());
-    const $targetTopicClass = $target.attr('class').split(' ').find(cls => cls !== 'page');
-
-    if (activeTopicKey !== 'All' && $targetTopicClass !== activeTopicKey) {
-      $filterTags.removeClass('active filtered').addClass('inactive');
-      $filterTags.filter(function () {
-        return getTopicKey($(this).text()) === 'All';
-      }).addClass('active').removeClass('inactive');
-
-      $questions.show();
-      $navNumbers.removeClass('filtered unfiltered');
+    // Jumping to a question outside the current topic shows all topics.
+    if (activeTopic !== 'All' && pageTopic($target[0]) !== activeTopic) {
+      applyFilter('All', { scroll: false });
     }
-
-    if ($target.length) {
-      $('html, body').animate({
-        scrollTop: $target.offset().top
-      }, 400, updateActiveOnScroll);
-    }
+    scrollToElement($target, 400, updateActiveOnScroll);
   });
 
   // Topic filter tag click
   $filterTags.on('click', function (e) {
-  e.preventDefault(); // ✅ prevent any scroll caused by default browser behavior
-
-  const selectedTopic = $(this).text().trim();
-  const topicKey = getTopicKey(selectedTopic);
-
-  if ($(this).hasClass('active')) {
-    console.log('Already active filter — suppressing repeat behavior');
-    return; // 🧠 avoids re-triggering logic if already active
-  }
-
-  $filterTags.removeClass('filtered active').addClass('inactive');
-  $(this).addClass('active').removeClass('inactive');
-
-  if (topicKey === 'All') {
-    $questions.show();
-    $navNumbers.removeClass('filtered unfiltered');
-
-    // 🔒 prevent double scrolling
-    if (!suppressAllTagScroll && !allFilterTriggeredFromHeader) {
-      $('html, body').animate({
-        scrollTop: $breathsSection.offset().top
-      }, 400);
-    }
-
-    suppressAllTagScroll = false;
-    allFilterTriggeredFromHeader = false;
- 
- 
-
-
-
-      
-    } else {
-      $questions.hide();
-      const $matchingPages = $questions.filter(function () {
-        return $(this).hasClass(topicKey);
-      }).show();
-
-      $navNumbers.removeClass('filtered unfiltered');
-      $navNumbers.each(function () {
-        const num = $(this).text().trim();
-        if ($matchingPages.filter('#' + num).length > 0) {
-          $(this).addClass('filtered');
-        } else {
-          $(this).addClass('unfiltered');
-        }
-      });
-
-      const firstVisible = $matchingPages.first();
-      if (firstVisible.length) {
-        $('html, body').animate({
-          scrollTop: firstVisible.offset().top
-        }, 400, updateActiveOnScroll);
-      }
-    }
+    e.preventDefault();
+    const topic = tagTopic(this);
+    if (topic === activeTopic) return; // already showing this topic
+    applyFilter(topic);
   });
 
   // ========== Section Header Scroll & Highlight ==========
@@ -473,13 +523,22 @@ updateLogo();
   const sectionIds = ['#exploring', '#reflecting', '#initiating', '#visualizing', '#breaths'];
 
   $navLinks.on('click', function () {
-    const target = $($(this).data('target'));
-    if (target.length) {
-      $('html, body').animate({
-        scrollTop: target.offset().top
-      }, 500);
+    scrollToElement($($(this).data('target')), 500);
+  });
+
+  // Filter tags and Part headings are clickable spans/headings: let them be
+  // used from the keyboard like buttons (Enter or Space).
+  $filterTags.add($navLinks).on('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      $(this).trigger('click');
     }
   });
+
+  // Stop animated scrolling as soon as the visitor touches, swipes or
+  // scrolls, so it never pulls against them.
+  window.addEventListener('touchstart', () => $('html, body').stop(true), { passive: true });
+  window.addEventListener('wheel', () => $('html, body').stop(true), { passive: true });
 
   const observer = new IntersectionObserver(
     (entries) => {
@@ -531,22 +590,8 @@ updateLogo();
     // $('html, body').animate({
     //   scrollTop: $homeSection.offset().top
     // }, 250);
-
-allFilterTriggeredFromHeader = true; // <-- set flag
-  suppressAllTagScroll = true;
-    
-    $filterTags.each(function () {
-      if (getTopicKey($(this).text()) === 'All') {
-        $(this).trigger('click');
-      }
-    });
-
-    setTimeout(() => {
-    allFilterTriggeredFromHeader = false; // <-- reset
-    suppressAllTagScroll = false;
-  }, 100);
-
-
+    suppressHomeIntroUntil = Date.now() + 100;
+    applyFilter('All', { scroll: false });
   });
 
   // Start Kit click
@@ -576,10 +621,11 @@ allFilterTriggeredFromHeader = true; // <-- set flag
 
 
   // Combined observer for #home section
+let homeIntroObserver = null;
 if ($homeSection.length && window.innerWidth > 768)  {
-const homeIntroObserver = new IntersectionObserver(entries => {
+homeIntroObserver = new IntersectionObserver(entries => {
   entries.forEach(entry => {
-    if (entry.isIntersecting && !suppressAllTagScroll && !allFilterTriggeredFromHeader) {
+    if (entry.isIntersecting && Date.now() > suppressHomeIntroUntil) {
 
       // SCROLLING INTO HOME
 
@@ -767,19 +813,11 @@ $goHome.on('click', function (e) {
   $pageBody.removeClass('shrinked'); 
 
   // Reset tag filters
-  $questions.show();
-  $navNumbers.removeClass('filtered unfiltered');
   // $filterTags.removeClass('active filtered').addClass('inactive');
 
 
  // Manually reset tag states to simulate "All" tag being selected
-$filterTags.removeClass('active inactive').addClass('inactive');
-$filterTags.filter(function () {
-  return $(this).text().trim().toLowerCase() === 'all';
-}).removeClass('inactive').addClass('active');
-
-$questions.show();
-$navNumbers.removeClass('filtered unfiltered');
+applyFilter('All', { scroll: false });
 
 
   // Prevent flicker on scroll
@@ -822,7 +860,7 @@ $navNumbers.removeClass('filtered unfiltered');
 
   window.addEventListener('load', () => {
   // Force intersection observers to check on load
-  homeIntroObserver.takeRecords().forEach(entry => {
+  if (homeIntroObserver) homeIntroObserver.takeRecords().forEach(entry => {
     if (entry.isIntersecting) {
       // mimic home section entry
       $navigator.removeClass('visible');
@@ -860,10 +898,7 @@ if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
 
-  window.addEventListener('scroll', () => {
-  console.log('Scroll triggered:', window.scrollY);
-  console.log('filter click:', topicKey);
-});
+
  
 
 
