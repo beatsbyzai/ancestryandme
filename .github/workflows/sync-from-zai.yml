@@ -1,0 +1,43 @@
+# Keeps ancestryand.me in step with zai.zone/ancestryandme.
+#
+# Runs once a day, and on demand from the Actions tab ("Run workflow").
+# It downloads the live page and its files, commits them if anything
+# changed, and GitHub Pages then publishes the update.
+name: Sync from zai.zone
+
+on:
+  schedule:
+    - cron: "37 9 * * *" # daily, 09:37 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-from-zai
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download the live page and its files
+        run: node .github/scripts/sync-from-zai.mjs https://zai.zone/ancestryandme
+
+      - name: Commit changes, if any
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Sync from zai.zone/ancestryandme"
+          git push
