@@ -1,7 +1,5 @@
  
 $(document).ready(function () {
-  // Run a function at most once per animation frame, however many scroll
-  // events fire in between (scroll handlers used to run on every event).
   function oncePerFrame(fn) {
     let queued = false;
     return function () {
@@ -40,8 +38,6 @@ $(document).ready(function () {
   const $sectionLinks = $('.section-jump');
 
   let recentlyEnteredHome = false;
-  // After the header's home link resets the filters, briefly ignore the
-  // home-section observer (replaces two flags shared between handlers).
   let suppressHomeIntroUntil = 0;
 
 
@@ -91,9 +87,6 @@ updateQuestionCount();
 setupPrintLink();
 
 // Observe the container, not each individual .question
-// Recount only when a page or question is shown/hidden (filtering), once
-// per frame. It used to recount - and force a layout - on every class
-// change anywhere in the page, including the ones scrolling makes.
 let countQueued = false;
 const observerQ = new MutationObserver((mutations) => {
   const relevant = mutations.some((m) => m.type === 'childList' ||
@@ -136,8 +129,6 @@ if (container) {
 
 
   
-// The blob shapes morph continuously. Pause them while the blob area is
-// hidden or off screen, and resume when it's visible again.
 const blobAnimations = [];
 let blobsVisible = true;
 function setBlobsVisible(visible) {
@@ -271,7 +262,6 @@ function checkSubLogoVisibility() {
   }
 }
 
-// Run on scroll (once per frame) and page load
 $(window).on('scroll', oncePerFrame(checkSubLogoVisibility));
 checkSubLogoVisibility();
 
@@ -375,16 +365,12 @@ updateLogo();
 
   // ========== Topic Filter Logic ==========
 
-  // Each filter tag names its topic in data-topic (e.g. data-topic="Labor"),
-  // matching the Theme class on the question pages. The first word of the
-  // label is only a fallback, so renaming a label can't break a filter.
   function getTopicKey(text) {
     return text.trim().split(' ')[0];
   }
   function tagTopic(tag) {
     return tag.getAttribute('data-topic') || getTopicKey($(tag).text());
   }
-  // The topic of a page: the filter topic its classes include, if any.
   const allTopics = $filterTags.map(function () { return tagTopic(this); }).get().filter((t) => t !== 'All');
   function pageTopic(page) {
     return page ? allTopics.find((t) => page.classList.contains(t)) || null : null;
@@ -392,7 +378,6 @@ updateLogo();
 
   let activeTopic = 'All';
 
-  // Nav number elements by question number.
   const navNumberById = {};
   $navNumbers.each(function () { navNumberById[$(this).text().trim()] = this; });
   let activeNavNumber = null;
@@ -412,15 +397,11 @@ updateLogo();
     });
   }
 
-  // Animated scroll that replaces (not queues behind) any running one. It
-  // stops as soon as the visitor touches, swipes or scrolls (see below).
   function scrollToElement($el, duration, done) {
     if (!$el || !$el.length) return;
     $('html, body').stop(true).animate({ scrollTop: $el.offset().top }, duration, done);
   }
 
-  // Shows only the pages of one topic ('All' shows everything). Home and
-  // the breaths section are hidden while a topic is selected, on purpose.
   function applyFilter(topic, opts) {
     const scroll = !opts || opts.scroll !== false;
     activeTopic = topic;
@@ -454,9 +435,6 @@ updateLogo();
     if (scroll) scrollToElement($matchingPages.first(), 400, updateActiveOnScroll);
   }
 
-  // Positions of the visible pages, measured once and reused until the
-  // layout changes (resize, filtering, images loading...). Measuring every
-  // page on every scroll event forced dozens of layouts per event.
   let pagePositions = null;
   function invalidatePagePositions() { pagePositions = null; }
   function getPagePositions() {
@@ -495,15 +473,12 @@ updateLogo();
 
   $window.on('scroll', oncePerFrame(updateActiveOnScroll));
 
-  // Click to jump to question number. Bound on the number's link so it
-  // also works from the keyboard (Enter on the focused link).
   $navNumbers.closest('a').on('click', function (e) {
     e.preventDefault();
     const targetId = $(this).find('.number').text().trim();
     const $target = $('#' + targetId);
     if (!$target.length) return;
 
-    // Jumping to a question outside the current topic shows all topics.
     if (activeTopic !== 'All' && pageTopic($target[0]) !== activeTopic) {
       applyFilter('All', { scroll: false });
     }
@@ -514,7 +489,7 @@ updateLogo();
   $filterTags.on('click', function (e) {
     e.preventDefault();
     const topic = tagTopic(this);
-    if (topic === activeTopic) return; // already showing this topic
+    if (topic === activeTopic) return;
     applyFilter(topic);
   });
 
@@ -526,8 +501,6 @@ updateLogo();
     scrollToElement($($(this).data('target')), 500);
   });
 
-  // Filter tags and Part headings are clickable spans/headings: let them be
-  // used from the keyboard like buttons (Enter or Space).
   $filterTags.add($navLinks).on('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -535,8 +508,6 @@ updateLogo();
     }
   });
 
-  // Stop animated scrolling as soon as the visitor touches, swipes or
-  // scrolls, so it never pulls against them.
   window.addEventListener('touchstart', () => $('html, body').stop(true), { passive: true });
   window.addEventListener('wheel', () => $('html, body').stop(true), { passive: true });
 

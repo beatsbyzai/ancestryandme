@@ -1804,8 +1804,6 @@ h5 a {
  
 }
 
-/* Keyboard focus for the filter tags and Part headings (they're focusable
-   now). Only shows when using the keyboard, not on click. */
 .filter .tag:focus-visible,
 .nav-link:focus-visible,
 .navigator a:focus-visible .number {
@@ -1814,14 +1812,6 @@ h5 a {
 }
 
 
-/* Phones: long questions used to overlap the fixed logo or run into the
-   next page. Pages were exactly one screen tall, split into two
-   half-screen boxes with the question centred in its box, so long text
-   was pushed above the box (under the header) or past the page bottom.
-   Now the boxes are at least half a screen but grow with their text, the
-   question is centred only while it fits (auto margins never push it
-   above its box), and a question without a heading starts below the
-   header. Short questions look the same as before. */
 @media screen and (max-width: 768px) {
   .page {
     height: auto;
@@ -1843,39 +1833,25 @@ h5 a {
   .section-body.right > :last-child {
     margin-bottom: auto;
   }
-  /* No heading above the question: keep clear of the fixed header. */
   .page > .section-body.right:first-child {
     padding-top: 14vh;
   }
 
-  /* Pages with a heading and a question (e.g. question 1): stay one
-     screen tall so per-page snapping works. The two halves split the
-     screen 50/50 while the question fits; when it doesn't, the heading's
-     half shrinks to the heading itself and the question gets the room. */
   .page:has(> .section-body.left):has(> .section-body.right) {
     display: flex;
     flex-direction: column;
     height: auto;
-    min-height: 100vh; /* grows only if the content can't fit one screen */
+    min-height: 100vh;
   }
-  /* Question half: at least half the screen, or as tall as the question. */
   .page:has(> .section-body.left):has(> .section-body.right) > .section-body.right {
     flex: none;
     min-height: 50vh;
   }
-  /* Heading half: whatever is left (never less than the heading itself). */
   .page:has(> .section-body.left):has(> .section-body.right) > .section-body.left {
     flex: 1 1 0;
     min-height: auto;
   }
 
-  /* Questions 1 and 27 only: a custom compact layout so the whole question
-     fits on one screen (they're the longest pages with a heading). The
-     heading sits just under the header, the question follows directly instead of
-     sitting in a half-screen box, and on question 1 the gaps between
-     answers are fixed and smaller (the <br>s between them are hidden). The page is sized to
-     the visible screen with Safari's bars showing (svh), falling back to
-     vh in older browsers. */
   .page:is([id="1"], [id="27"]) {
     height: 100vh;
     height: 100svh;
@@ -1883,7 +1859,7 @@ h5 a {
     min-height: 100svh;
   }
   .page:is([id="1"], [id="27"]) > .section-body.left {
-    flex: none !important; /* over the general heading+question rule above */
+    flex: none !important;
     min-height: 0 !important;
     padding-top: 12vh;
     padding-bottom: 1vh;
@@ -1897,16 +1873,12 @@ h5 a {
   .page:is([id="1"], [id="27"]) .section-body.right > .question {
     margin-top: 0;
   }
-  /* Question 27's heading has a second line ("Questions 27-30") with
-     large margins: use smaller gaps. */
   .page[id="27"] > .section-body.left h3 {
     margin: 0 0 1.5vh;
   }
   .page[id="27"] > .section-body.left h5 {
     margin: 1.5vh 0 0;
   }
-  /* Question 1's answers are spaced with <br>s: use a smaller fixed gap.
-     (Question 27's answers are a tight list and keep their spacing.) */
   .page[id="1"] .question br {
     display: none;
   }
@@ -1914,14 +1886,10 @@ h5 a {
     margin-top: 2.5vh !important;
   }
 
-  /* Breath page: the symbol grows to 1.4x in its animation and nearly
-     touched the text above and below. Give it room on both sides. */
   .breath-container {
     margin: 6vh 0;
   }
 
-  /* Big outline numbers: less negative spacing, so digits overlap less
-     at the smaller phone size (desktop keeps -8px). */
   .big-number {
     letter-spacing: -4px;
   }
