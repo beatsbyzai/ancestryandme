@@ -13,6 +13,179 @@
       gtag('config', 'G-5P0RXE6C92');
       gtag('config', 'G-D4Z5DHLKGC');
     </script>
+    <script>
+      (function () {
+        try {
+          var key = 'zai_arrival', now = Date.now(), old = JSON.parse(localStorage.getItem(key) || 'null');
+          if (old && now - old.at < 180 * 864e5) return;
+          var q = new URLSearchParams(location.search), utm = [];
+          ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (n) { if (q.get(n)) utm.push(q.get(n)); });
+          var ref = '';
+          if (document.referrer) { var host = new URL(document.referrer).hostname.replace(/^www\./, ''); if (host !== location.hostname.replace(/^www\./, '')) ref = host; }
+          localStorage.setItem(key, JSON.stringify({ref: ref || 'direct', campaign: utm.join(' / '), page: location.pathname, at: now}));
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      (function () {
+        function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 100); }
+        function track(name, params) { if (window.gtag) gtag('event', name, params || {}); }
+        window.zaiTrack = track;
+        function projectOf(el) { var p = el.closest('.grid-project'), n = p && p.querySelector('.grid-name'); return clean(n && n.textContent); }
+        function collageName(work) { var a = work.querySelector('.work-link'); return clean(a && a.textContent) || work.id; }
+    
+        function Timer(name) { this.name = name; this.params = null; this.total = 0; this.since = 0; this.offscreen = false; this.hidden = false; }
+        Timer.prototype.running = function () { return !!this.params && !this.offscreen && !this.hidden; };
+        Timer.prototype.set = function (key, value) {
+          var was = this.running(), now = Date.now();
+          this[key] = value;
+          if (was && !this.running()) this.total += now - this.since;
+          if (!was && this.running()) this.since = now;
+        };
+        Timer.prototype.start = function (params) {
+          this.stop();
+          this.params = params; this.total = 0; this.offscreen = false; this.hidden = document.visibilityState === 'hidden'; this.since = Date.now();
+        };
+        Timer.prototype.stop = function () {
+          if (!this.params) return;
+          if (this.running()) this.total += Date.now() - this.since;
+          var s = Math.round(this.total / 1000), params = this.params;
+          this.params = null;
+          if (s >= 1) track(this.name, Object.assign({seconds: Math.min(s, 1800)}, params));
+        };
+        Timer.prototype.flush = function () {
+          if (!this.params) return;
+          var params = this.params, offscreen = this.offscreen;
+          this.stop();
+          this.params = params; this.total = 0; this.offscreen = offscreen; this.hidden = true;
+        };
+        var timers = {work: new Timer('work_time'), project: new Timer('project_time')};
+        window.zaiTimer = timers;
+        document.addEventListener('visibilitychange', function () {
+          for (var k in timers) {
+            if (document.visibilityState === 'hidden') timers[k].flush();
+            else timers[k].set('hidden', false);
+          }
+        });
+        window.addEventListener('pagehide', function () { for (var k in timers) timers[k].stop(); });
+    
+        var projectSeen = window.IntersectionObserver && new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.target === projectEl) timers.project.set('offscreen', en.intersectionRatio < 0.2); });
+        }, {threshold: [0, 0.2, 0.5]});
+        var projectEl = null;
+        function openProject(work) {
+          if (projectSeen && projectEl) projectSeen.unobserve(projectEl);
+          projectEl = work;
+          timers.project.start({project: collageName(work)});
+          if (projectSeen) projectSeen.observe(work);
+        }
+        function closeProject() {
+          timers.project.stop();
+          if (projectSeen && projectEl) projectSeen.unobserve(projectEl);
+          projectEl = null;
+        }
+    
+        document.addEventListener('click', function (e) {
+          if (!e.target.closest) return;
+          var opener = e.target.closest('.work .work-link, .work .mobile-div'), work = opener && opener.closest('.work');
+          if (work) {
+            track('project_open', {project: collageName(work), from: 'collage'});
+            openProject(work);
+            return;
+          }
+          if (e.target.closest('.work .link-close')) { closeProject(); return; }
+          var t = e.target.closest('a, button, [role=button]');
+          if (!t) return;
+          var href = t.getAttribute('href') || '';
+          if (t.matches('.view-link')) track('view_switch', {view: t.getAttribute('data-view')});
+          else if (t.matches('.filter-section a.expand')) track('filter', {list: 'work', category: clean(t.firstChild && t.firstChild.textContent)});
+          else if (t.matches('.cv-filter a.expand')) track('filter', {list: 'cv', category: clean(t.textContent)});
+          else if (t.matches('.grid-more:not(.grid-less)')) track('project_info', {project: projectOf(t)});
+          else if (t.matches('.newsletter-toggle') && t.getAttribute('aria-expanded') !== 'true') track('newsletter_open');
+          else if (/^mailto:/i.test(href)) track('email_click', {location: location.pathname});
+          else if (href === '#info' || t.matches('.link-info-more')) track('info_open');
+          else if (/^#./.test(href) && href !== '#archive' && document.getElementById(href.slice(1)) && t.querySelector('.bullet-work-item')) track('project_open', {project: clean((t.querySelector('.bullet-text') || t).textContent) || href.slice(1), from: 'menu'});
+          if (t.matches('.link-archive, .link-info, .link-info-more, .bullet-work-item') || t.querySelector('.link-archive, .link-info, .bullet-work-item')) closeProject();
+        }, true);
+    
+        var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        var hovering = null;
+        function hoverTarget(el) {
+          if (!el.matches) return null;
+          if (el.matches('.grid-thumb')) return {work: clean(el.getAttribute('data-caption')), project: projectOf(el), view: 'grid'};
+          if (el.matches('.work .inner-work')) return {project: collageName(el.closest('.work')), view: 'collage'};
+          return null;
+        }
+        if (fine) {
+          document.addEventListener('mouseenter', function (e) {
+            var info = hoverTarget(e.target);
+            if (info) hovering = {el: e.target, info: info, at: Date.now()};
+          }, true);
+          document.addEventListener('mouseleave', function (e) {
+            if (!hovering || e.target !== hovering.el) return;
+            var s = (Date.now() - hovering.at) / 1000;
+            if (s >= 1.5) track('work_hover', Object.assign({seconds: Math.min(Math.round(s), 60)}, hovering.info));
+            hovering = null;
+          }, true);
+        }
+    
+        var depthSent = {}, depthQueued = null;
+        function depthCheck(target) {
+          var page = target === document || target === document.documentElement || target === document.body;
+          var box = page ? (document.scrollingElement || document.documentElement) : target;
+          if (!box || box.nodeType !== 1) return;
+          var view = page ? window.innerHeight : box.clientHeight, room = box.scrollHeight - view;
+          if (view < 50 || box.scrollHeight < view * 1.5) return;
+          var section = page ? 'page' : (box.id || (typeof box.className === 'string' && box.className.split(/\s+/)[0]) || box.tagName.toLowerCase());
+          var pct = Math.min(100, box.scrollTop / room * 100);
+          [25, 50, 75, 90].forEach(function (m) {
+            var key = section + ':' + m;
+            if (pct >= m && !depthSent[key]) { depthSent[key] = true; track('scroll_depth', {percent_scrolled: m, section: section}); }
+          });
+        }
+        document.addEventListener('scroll', function (e) {
+          if (depthQueued) return;
+          depthQueued = e.target;
+          requestAnimationFrame(function () { var t = depthQueued; depthQueued = null; depthCheck(t); });
+        }, {capture: true, passive: true});
+    
+    
+        function frameFor(win) {
+          var fs = document.getElementsByTagName('iframe');
+          for (var i = 0; i < fs.length; i++) if (fs[i].contentWindow === win) return fs[i];
+        }
+        function vimeoSend(win, method, value) { win.postMessage(JSON.stringify(value === undefined ? {method: method} : {method: method, value: value}), 'https://player.vimeo.com'); }
+        document.addEventListener('load', function (e) {
+          var f = e.target;
+          if (f.tagName === 'IFRAME' && /^https:\/\/player\.vimeo\.com\//.test(f.src) && f.contentWindow) vimeoSend(f.contentWindow, 'ping');
+        }, true);
+        window.addEventListener('message', function (e) {
+          if (e.origin !== 'https://player.vimeo.com') return;
+          var d = e.data;
+          if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
+          var f = d && frameFor(e.source);
+          if (!f) return;
+          if (!f._zaiVideo || f._zaiVideo.src !== f.src) f._zaiVideo = {src: f.src, id: (f.src.match(/video\/(\d+)/) || [])[1] || '', title: '', marks: {}};
+          var v = f._zaiVideo;
+          if (d.event === 'ready') {
+            if (v.ready) return;
+            v.ready = true;
+            ['play', 'timeupdate', 'ended'].forEach(function (n) { vimeoSend(e.source, 'addEventListener', n); });
+            vimeoSend(e.source, 'getVideoTitle');
+            return;
+          }
+          if (d.method === 'getVideoTitle') { v.title = clean(d.value); return; }
+          var p = {video_provider: 'vimeo', video_title: v.title, video_url: 'https://vimeo.com/' + v.id, page: location.pathname};
+          if (d.event === 'play' && !v.started) { v.started = true; track('video_start', p); }
+          else if (d.event === 'timeupdate' && d.data) {
+            [10, 25, 50, 75].forEach(function (m) {
+              if (d.data.percent * 100 >= m && !v.marks[m]) { v.marks[m] = true; track('video_progress', Object.assign({video_percent: m}, p)); }
+            });
+          }
+          else if (d.event === 'ended' && !v.done) { v.done = true; track('video_complete', Object.assign({video_percent: 100}, p)); }
+        });
+      })();
+    </script>
     <!-- <meta charset="utf-8"> -->
     <!-- <meta name="viewport" content="width=device-width, initial-scale=1"> -->
     <meta charset="UTF-8" />
