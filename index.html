@@ -32,7 +32,7 @@
         function track(name, params) { if (window.gtag) gtag('event', name, params || {}); }
         window.zaiTrack = track;
         function projectOf(el) { var p = el.closest('.grid-project'), n = p && p.querySelector('.grid-name'); return clean(n && n.textContent); }
-        function collageName(work) { var a = work.querySelector('.work-link'); return clean(a && a.textContent) || work.id; }
+        function collageName(work) { var a = work.querySelector('.card-name'); return clean(a && a.textContent) || work.id; }
     
         function Timer(name) { this.name = name; this.params = null; this.total = 0; this.since = 0; this.offscreen = false; this.hidden = false; }
         Timer.prototype.running = function () { return !!this.params && !this.offscreen && !this.hidden; };
@@ -87,7 +87,7 @@
     
         document.addEventListener('click', function (e) {
           if (!e.target.closest) return;
-          var opener = e.target.closest('.work .work-link, .work .mobile-div'), work = opener && opener.closest('.work');
+          var opener = e.target.closest('.work .mobile-div'), work = opener && opener.closest('.work');
           if (work) {
             track('project_open', {project: collageName(work), from: 'collage'});
             openProject(work);
@@ -100,8 +100,9 @@
           if (t.matches('.view-link')) track('view_switch', {view: t.getAttribute('data-view')});
           else if (t.matches('.filter-section a.expand')) track('filter', {list: 'work', category: clean(t.firstChild && t.firstChild.textContent)});
           else if (t.matches('.cv-filter a.expand')) track('filter', {list: 'cv', category: clean(t.textContent)});
-          else if (t.matches('.grid-more:not(.grid-less)')) track('project_info', {project: projectOf(t)});
-          else if (t.matches('.newsletter-toggle') && t.getAttribute('aria-expanded') !== 'true') track('newsletter_open');
+          else if (t.matches('.grid-more') && t.getAttribute('aria-expanded') !== 'true') track('project_info', {project: projectOf(t)});
+          else if (t.matches('.grid-desc-toggle') && t.getAttribute('aria-expanded') !== 'true') track('work_info', {work: clean(t.closest('.grid-work').querySelector('.grid-work-title').textContent), project: projectOf(t)});
+          else if (t.matches('.form-toggle') && t.getAttribute('aria-expanded') !== 'true') track(t.getAttribute('aria-controls') === 'guestbook-form' ? 'guestbook_open' : 'newsletter_open');
           else if (/^mailto:/i.test(href)) track('email_click', {location: location.pathname});
           else if (href === '#info' || t.matches('.link-info-more')) track('info_open');
           else if (/^#./.test(href) && href !== '#archive' && document.getElementById(href.slice(1)) && t.querySelector('.bullet-work-item')) track('project_open', {project: clean((t.querySelector('.bullet-text') || t).textContent) || href.slice(1), from: 'menu'});
